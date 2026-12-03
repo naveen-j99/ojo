@@ -2,6 +2,370 @@
 openapi: 3.1.0
 info:
   title: ojo
-  version: architecture-v0
+  version: architecture-v1
   description: Designed API from the approved architecture (not extracted from code).
-paths: {}
+paths:
+  /auth/login:
+    post:
+      summary: Sign in with email and password; returns an opaque session token in
+        the body.
+      description: Sign in with email and password; returns an opaque session token
+        in the body.
+      operationId: post_auth_login
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{email, password}'
+      responses:
+        '200':
+          description: 200 {token, user} or 401 generic invalid credentials
+  /auth/logout:
+    post:
+      summary: Revoke the current session token on the server.
+      description: Revoke the current session token on the server.
+      operationId: post_auth_logout
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: (none)
+      responses:
+        '200':
+          description: '204'
+      security:
+      - bearerAuth: []
+  /auth/signup:
+    post:
+      summary: Create an account with email and password; validates email and password
+        rules, hashes password, returns a session token.
+      description: Create an account with email and password; validates email and
+        password rules, hashes password, returns a session token.
+      operationId: post_auth_signup
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{email, password}'
+      responses:
+        '200':
+          description: '201 {token, user: {id, email}} or 409 email already registered
+            or 422 field errors'
+  /dashboard:
+    get:
+      summary: Return overview of outstanding and upcoming-due tasks across lists
+        for the signed-in user.
+      description: Return overview of outstanding and upcoming-due tasks across lists
+        for the signed-in user.
+      operationId: get_dashboard
+      parameters: []
+      responses:
+        '200':
+          description: 200 {outstanding, upcoming, lists}
+      security:
+      - bearerAuth: []
+  /lists:
+    get:
+      summary: List the user's own lists.
+      description: List the user's own lists.
+      operationId: get_lists
+      parameters: []
+      responses:
+        '200':
+          description: 200 [list]
+      security:
+      - bearerAuth: []
+    post:
+      summary: Create a named list; rejects empty name.
+      description: Create a named list; rejects empty name.
+      operationId: post_lists
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{name}'
+      responses:
+        '200':
+          description: 201 list or 422 name required
+      security:
+      - bearerAuth: []
+  /lists/{id}:
+    patch:
+      summary: Rename a list the user owns.
+      description: Rename a list the user owns.
+      operationId: patch_lists_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{name}'
+      responses:
+        '200':
+          description: 200 list or 404
+      security:
+      - bearerAuth: []
+    delete:
+      summary: Delete a list; caller chooses whether its tasks move to the default
+        list or are deleted.
+      description: Delete a list; caller chooses whether its tasks move to the default
+        list or are deleted.
+      operationId: delete_lists_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 204 or 404
+      security:
+      - bearerAuth: []
+  /me:
+    get:
+      summary: Return the signed-in user; rejects expired or revoked tokens.
+      description: Return the signed-in user; rejects expired or revoked tokens.
+      operationId: get_me
+      parameters: []
+      responses:
+        '200':
+          description: 200 {id, email} or 401
+      security:
+      - bearerAuth: []
+  /reminders/active:
+    get:
+      summary: Return in-app reminders whose reminder time has been reached and not
+        yet dismissed.
+      description: Return in-app reminders whose reminder time has been reached and
+        not yet dismissed.
+      operationId: get_reminders_active
+      parameters: []
+      responses:
+        '200':
+          description: 200 [reminder]
+      security:
+      - bearerAuth: []
+  /tasks:
+    get:
+      summary: List the user's tasks with optional filters (list, priority, completion,
+        due-date range) and sort (due_date, priority).
+      description: List the user's tasks with optional filters (list, priority, completion,
+        due-date range) and sort (due_date, priority).
+      operationId: get_tasks
+      parameters: []
+      responses:
+        '200':
+          description: 200 [task]
+      security:
+      - bearerAuth: []
+    post:
+      summary: Create a task; defaults list and priority when omitted; saved as not
+        complete.
+      description: Create a task; defaults list and priority when omitted; saved as
+        not complete.
+      operationId: post_tasks
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{title, notes?, due_date?, priority?, list_id?}'
+      responses:
+        '200':
+          description: 201 task or 422 title required
+      security:
+      - bearerAuth: []
+  /tasks/{id}:
+    patch:
+      summary: Edit a task's fields or move it between lists; rejects cleared title.
+      description: Edit a task's fields or move it between lists; rejects cleared
+        title.
+      operationId: patch_tasks_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{title?, notes?, due_date?, priority?, list_id?, is_complete?}'
+      responses:
+        '200':
+          description: 200 task or 422 or 404
+      security:
+      - bearerAuth: []
+    delete:
+      summary: Delete a task the user owns.
+      description: Delete a task the user owns.
+      operationId: delete_tasks_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 204 or 404
+      security:
+      - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    users:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        password_hash:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - email
+      - password_hash
+      - created_at
+    sessions:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        token:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        revoked:
+          type: boolean
+        last_active_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - user_id
+      - token
+      - expires_at
+      - revoked
+      - last_active_at
+    lists:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        is_default:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - user_id
+      - name
+      - is_default
+      - created_at
+    tasks:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        list_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        notes:
+          type: string
+        due_date:
+          type: string
+          format: date-time
+        priority:
+          type: string
+        is_complete:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - user_id
+      - list_id
+      - title
+      - priority
+      - is_complete
+      - created_at
+      - updated_at
+    reminders:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        task_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        remind_at:
+          type: string
+          format: date-time
+        email_sent:
+          type: boolean
+        in_app_seen:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - task_id
+      - user_id
+      - remind_at
+      - email_sent
+      - in_app_seen
+      - created_at

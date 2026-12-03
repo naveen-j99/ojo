@@ -7,7 +7,22 @@ _No routes found._
 <!-- sdlc:auto:end endpoints -->
 
 <!-- sdlc:auto:start drift -->
-_Code matches the designed API._
+**Designed but missing:**
+
+- DELETE /lists/{id}
+- DELETE /tasks/{id}
+- GET /dashboard
+- GET /lists
+- GET /me
+- GET /reminders/active
+- GET /tasks
+- PATCH /lists/{id}
+- PATCH /tasks/{id}
+- POST /auth/login
+- POST /auth/logout
+- POST /auth/signup
+- POST /lists
+- POST /tasks
 <!-- sdlc:auto:end drift -->
 
 <!-- sdlc:auto:start source -->
